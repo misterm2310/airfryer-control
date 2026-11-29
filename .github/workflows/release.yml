@@ -45,7 +45,7 @@ jobs:
           # Drin ist nur der Inhalt von custom_components/airfryer_control/ –
           # HACS packt sie direkt in diesen Ordner aus. GitHub zählt jeden
           # Download dieser ZIP → das Download-Schild im README.
-          ZIP="$(jq -r .filename hacs.json)"
+          ZIP="$(jq -r '.filename // "airfryer_control.zip"' hacs.json)"  # Sicherheitsnetz: ohne filename fester Name statt „null“
           # 📥 Download-Zahl für die Credits: Summe aller ZIP-Downloads aller Releases bis jetzt.
           # Landet als www/downloads.json NUR in der ZIP (nicht im Repo). Die Karte liest sie
           # offline von Home Assistant – kein Aufruf an GitHub. Klappt die Abfrage nicht: 0 = keine Zeile.
