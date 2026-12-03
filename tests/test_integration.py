@@ -1315,6 +1315,18 @@ async def test_p583s_sends_start_cook(hass: HomeAssistant, fake_api) -> None:
     assert not [c for c in api.calls if c[0] == "startMultiCook"]
 
 
+async def test_p583s_zone1_shows_total_remaining(hass: HomeAssistant, fake_api) -> None:
+    """⏱️ Issue #10: Die Dual Blaze meldet nur totalTimeRemaining → Zone 1 zeigt Restzeit + fertig um."""
+    FakeApi.devices = [P583S, LAMP]
+    fake_api.status = {"cookStatus": "cooking", "cookSetTime": 900, "cookTemp": 200,
+                       "mode": "AirFry", "totalTimeRemaining": 420, "stepArray": []}
+    fake_api.multi = {}
+    fake_api.reject = {"getAirfryerMultiStatus"}
+    await setup(hass)
+    assert hass.states.get(eid(hass, "sensor", "zone1_restzeit")).state == "7"
+    assert hass.states.get(eid(hass, "sensor", "zone1_fertig_um")).state not in ("unknown", "unavailable")
+
+
 async def test_p583s_test_variants(hass: HomeAssistant, fake_api) -> None:
     """🧪 Issue #10: Senden testen probiert bei der Dual Blaze die Test-Schreibweisen – nie mit Start."""
     from custom_components.airfryer_control.senden import SINGLE_TEST_VARIANTS

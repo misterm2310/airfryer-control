@@ -280,10 +280,12 @@ def parse(
     state.status = map_status(raw)
     if state.status == STATE_UNKNOWN and state.zones:
         state.status = _combine([z.status for z in state.zones.values()])
+    one_basket = False
     if not state.zones and top:
         # Nur eine Kammer: aus dem Hauptstatus eine „Zone 1“ machen
         if _first(top, STATUS_KEYS) is not None:
             state.zones[ZONE_1] = _zone_from(top, ZONE_1, unit)
+            one_basket = True
 
     # 3) Restzeit gesamt
     total = _first(multi_top, TOTAL_REMAIN_KEYS)
@@ -300,6 +302,14 @@ def parse(
     ):
         total_s = 0 if total_s is not None else None
     state.remaining_s = total_s
+
+    # 4) ⏱️ Ein-Korb-Fritteuse (z. B. Dual Blaze CAF-P583S, Issue #10): meldet nur die
+    #    Gesamt-Restzeit (totalTimeRemaining) – die gehört dann Zone 1, sonst zeigt
+    #    die Karte/App bei Zone 1 nur „gart“ ohne Restzeit und „fertig um“.
+    zone1 = state.zones.get(ZONE_1)
+    if one_basket and zone1 is not None and zone1.remaining_s is None and total_s is not None:
+        idle = (STATE_FINISHED, STATE_STANDBY, STATE_OFF, STATE_PREHEATED)
+        zone1.remaining_s = 0 if zone1.status in idle else total_s
     return state
 
 

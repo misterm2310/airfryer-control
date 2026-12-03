@@ -177,3 +177,27 @@ def test_match_payload_uses_zone_one_for_both_and_never_starts():
     assert p["syncType"] == 1 and p["readyStart"] is True
     assert (c1["cookTemp"], c1["cookSetTime"], c1["mode"]) == (c2["cookTemp"], c2["cookSetTime"], c2["mode"])
     assert "holdTime" not in c1
+
+
+def test_one_basket_gets_total_remaining_as_zone_one():
+    """⏱️ Dual Blaze (Issue #10): nur totalTimeRemaining → Zone 1 bekommt die Restzeit."""
+    status = {"cookStatus": "cooking", "cookSetTime": 900, "cookTemp": 200,
+              "mode": "AirFry", "totalTimeRemaining": 540}
+    state = parse(status, None, TIME_UNIT_SECONDS)
+    assert state.remaining_s == 540
+    assert zone_view(state, 1).remaining_s == 540
+    # Fertig → 0 statt alter Zeit
+    done = parse({"cookStatus": "cookEnd", "totalTimeRemaining": 30}, None, TIME_UNIT_SECONDS)
+    assert zone_view(done, 1).remaining_s == 0
+    # Meldet die Zone selbst eine Restzeit, bleibt die (TwinFry-Regel unberührt)
+    own = parse({"cookStatus": "cooking", "cookLastTime": 300, "totalTimeRemaining": 999},
+                None, TIME_UNIT_SECONDS)
+    assert zone_view(own, 1).remaining_s == 300
+
+
+def test_twinfry_zone_without_time_does_not_get_total():
+    """TwinFry bleibt unberührt: Zonen aus der Liste bekommen keine Gesamt-Restzeit."""
+    multi = {"statusList": [{"chamber": 1, "cookStatus": "cooking", "cookTemp": 200}],
+             "totalTimeRemaining": 650}
+    state = parse({}, multi, TIME_UNIT_SECONDS)
+    assert zone_view(state, 1).remaining_s is None
